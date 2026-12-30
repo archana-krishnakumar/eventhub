@@ -48,9 +48,18 @@ export const getEventById = async (req, res) => {
       .from("events")
       .select("*")
       .eq("id", id)
-      .single();
+      .eq("status", "Published")
+      .maybeSingle();
 
     if (error) {
+      console.error("Failed to fetch public event details:", error.message);
+      return res.status(500).json({
+        success: false,
+        message: "Server error",
+      });
+    }
+
+    if (!data) {
       return res.status(404).json({
         success: false,
         message: "Event not found",
@@ -62,6 +71,10 @@ export const getEventById = async (req, res) => {
       event: data,
     });
   } catch (error) {
+    console.error(
+      "Failed to fetch public event details:",
+      error instanceof Error ? error.message : "Unknown event lookup error",
+    );
     res.status(500).json({
       success: false,
       message: "Server error",
