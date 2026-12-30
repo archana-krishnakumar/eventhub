@@ -1,6 +1,9 @@
 
 import supabase from "../config/supabase.js";
 
+const uuidPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 // Get all published events
 export const getPublishedEvents = async (req, res) => {
   try {
@@ -293,37 +296,99 @@ export const updateEvent = async (req, res) => {
  
 // Delete an event
 export const deleteEvent = async (req, res) => {
-  try {
-    const { id } = req.params;
+  const { id } = req.params;
 
-    const { data, error } = await supabase
+  if (!uuidPattern.test(id)) {
+    return res.status(400).json({
+      success: false,
+      message: "A valid event ID is required",
+    });
+  }
+
+  try {
+    // Close registration before checking enrollments to prevent RPC enrollments racing the count.
+    const { data: cancelledEvent, error: cancelError } = await supabase
       .from("events")
-      .delete()
+      .update({
+        status: "Cancelled",
+        updated_at: new Date().toISOString(),
+      })
       .eq("id", id)
       .select("id")
       .maybeSingle();
 
-    if (error) {
+    if (cancelError) {
+      console.error("Failed to cancel event before deletion:", cancelError.message);
       return res.status(500).json({
         success: false,
-        message: "Failed to delete event",
-        error: error.message,
+        message: "Failed to cancel or delete event",
       });
     }
 
-    if (!data) {
+    if (!cancelledEvent) {
       return res.status(404).json({
         success: false,
         message: "Event not found",
       });
     }
 
-    res.status(200).json({
+    const { count, error: enrollmentsError } = await supabase
+      .from("enrollments")
+      .select("id", { count: "exact", head: true })
+      .eq("event_id", id);
+
+    if (enrollmentsError || !Number.isInteger(count) || count < 0) {
+      console.error(
+        "Failed to check event enrollments:",
+        enrollmentsError?.message || "Enrollment count was invalid",
+      );
+      return res.status(500).json({
+        success: false,
+        message: "Event was cancelled, but its enrollments could not be checked; it was not deleted.",
+      });
+    }
+
+    if (count > 0) {
+      return res.status(200).json({
+        success: true,
+        action: "cancelled",
+        message: "Event was cancelled because enrollments exist; enrollment history was preserved.",
+      });
+    }
+
+    const { data: deletedEvent, error: deleteError } = await supabase
+      .from("events")
+      .delete()
+      .eq("id", id)
+      .select("id")
+      .maybeSingle();
+
+    if (deleteError) {
+      console.error("Failed to delete event without enrollments:", deleteError.message);
+      return res.status(500).json({
+        success: false,
+        message: "Event could not be deleted; it remains cancelled.",
+      });
+    }
+
+    if (!deletedEvent) {
+      return res.status(404).json({
+        success: false,
+        message: "Event not found",
+      });
+    }
+
+    return res.status(200).json({
       success: true,
-      message: "Event deleted successfully",
+      action: "deleted",
+      message: "Event was deleted because it has no enrollment records.",
     });
   } catch (error) {
-    res.status(500).json({
+    console.error(
+      "Failed to delete or cancel event:",
+      error instanceof Error ? error.message : "Unknown event deletion error",
+    );
+    return res.status(500).json({
       success: false,
       message: "Server error",
     });
