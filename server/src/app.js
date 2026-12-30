@@ -5,6 +5,7 @@ import supabase from "./config/supabase.js";
 import eventsRoutes from "./routes/events.routes.js";
 import enrollmentsRoutes from "./routes/enrollments.routes.js";
 import studentsRoutes from "./routes/students.routes.js";
+import statsRoutes from "./routes/stats.routes.js";
 
 const app = express();
 
@@ -19,6 +20,9 @@ app.use("/api/students", studentsRoutes);
 
 // Enrollments API
 app.use("/api/enrollments", enrollmentsRoutes);
+
+// Admin dashboard statistics API
+app.use("/api/stats", statsRoutes);
 
 // Basic API test
 app.get("/", (req, res) => {
