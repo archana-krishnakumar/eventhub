@@ -1,0 +1,79 @@
+import axios from 'axios'
+import supabase from './supabase.js'
+
+const apiBaseUrl = import.meta.env.VITE_API_BASE_URL
+
+if (!apiBaseUrl) {
+  throw new Error('Set VITE_API_BASE_URL in the client environment.')
+}
+
+const api = axios.create({
+  baseURL: apiBaseUrl.replace(/\/+$/, ''),
+})
+
+api.interceptors.request.use(async (config) => {
+  const {
+    data: { session },
+    error,
+  } = await supabase.auth.getSession()
+
+  if (error) {
+    throw error
+  }
+
+  if (session?.access_token) {
+    config.headers.Authorization = `Bearer ${session.access_token}`
+  }
+
+  return config
+})
+
+function requirePayload(payload, property) {
+  if (!payload || payload.success !== true || !(property in payload)) {
+    throw new Error(payload?.message || 'The server returned an unexpected response.')
+  }
+
+  return payload[property]
+}
+
+export async function getEvents() {
+  const { data } = await api.get('/events')
+  const events = requirePayload(data, 'events')
+
+  if (!Array.isArray(events)) {
+    throw new Error('The server returned an invalid events list.')
+  }
+
+  return events
+}
+
+export async function getEvent(eventId) {
+  const { data } = await api.get(`/events/${encodeURIComponent(eventId)}`)
+  return requirePayload(data, 'event')
+}
+
+export async function getMyEnrollments() {
+  const { data } = await api.get('/enrollments/my')
+  const enrollments = requirePayload(data, 'enrollments')
+
+  if (!Array.isArray(enrollments)) {
+    throw new Error('The server returned an invalid enrollments list.')
+  }
+
+  return enrollments
+}
+
+export async function enrollInEvent(eventId) {
+  const { data } = await api.post(`/enrollments/${encodeURIComponent(eventId)}`)
+  return requirePayload(data, 'enrollment')
+}
+
+export async function cancelEnrollment(eventId) {
+  const { data } = await api.delete(`/enrollments/${encodeURIComponent(eventId)}`)
+  return requirePayload(data, 'enrollment')
+}
+
+export async function getMyProfile() {
+  const { data } = await api.get('/students/me')
+  return requirePayload(data, 'student')
+}
