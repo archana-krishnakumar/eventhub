@@ -77,3 +77,27 @@ export async function getMyProfile() {
   const { data } = await api.get('/students/me')
   return requirePayload(data, 'student')
 }
+
+export async function getDashboardStats() {
+  const { data } = await api.get('/stats')
+  const stats = requirePayload(data, 'stats')
+  const statNames = [
+    'totalStudents',
+    'totalEvents',
+    'upcomingEvents',
+    'enrollmentsThisWeek',
+  ]
+
+  if (!stats || statNames.some((name) => !Number.isFinite(stats[name]))) {
+    throw new Error('The server returned invalid dashboard statistics.')
+  }
+
+  if (!Array.isArray(data.upcomingEventsList)) {
+    throw new Error('The server returned an invalid upcoming events list.')
+  }
+
+  return {
+    stats,
+    upcomingEventsList: data.upcomingEventsList,
+  }
+}

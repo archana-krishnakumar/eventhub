@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import {
   Link,
-  Navigate,
   Route,
   Routes,
   useLocation,
@@ -10,6 +9,7 @@ import {
 import { useAuth } from './auth/AuthProvider.jsx'
 import StudentLayout from './components/StudentLayout.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
+import AdminDashboardPage from './pages/AdminDashboardPage.jsx'
 import DashboardPage from './pages/DashboardPage.jsx'
 import EnrollmentsPage from './pages/EnrollmentsPage.jsx'
 import EventDetailsPage from './pages/EventDetailsPage.jsx'
@@ -168,20 +168,28 @@ export default function App() {
     <Routes>
       <Route
         path="/"
-        element={<Navigate replace to={session ? '/dashboard' : '/login'} />}
+        element={<ProtectedRoute redirectToRoleHome />}
       />
       <Route
         path="/login"
-        element={session ? <Navigate replace to="/dashboard" /> : <AuthPage mode="login" />}
+        element={
+          session
+            ? <ProtectedRoute redirectToRoleHome />
+            : <AuthPage mode="login" />
+        }
       />
       <Route
         path="/signup"
-        element={session ? <Navigate replace to="/dashboard" /> : <AuthPage mode="signup" />}
+        element={
+          session
+            ? <ProtectedRoute redirectToRoleHome />
+            : <AuthPage mode="signup" />
+        }
       />
       <Route
         path="/dashboard"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute requiredRole="student">
             <StudentLayout />
           </ProtectedRoute>
         }
@@ -193,8 +201,16 @@ export default function App() {
         <Route path="profile" element={<ProfilePage />} />
       </Route>
       <Route
+        path="/admin"
+        element={
+          <ProtectedRoute requiredRole="admin">
+            <AdminDashboardPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="*"
-        element={<Navigate replace to={session ? '/dashboard' : '/login'} />}
+        element={<ProtectedRoute redirectToRoleHome />}
       />
     </Routes>
   )
