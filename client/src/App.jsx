@@ -7,9 +7,11 @@ import {
   useNavigate,
 } from 'react-router-dom'
 import { useAuth } from './auth/AuthProvider.jsx'
+import AdminLayout from './components/AdminLayout.jsx'
 import StudentLayout from './components/StudentLayout.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 import AdminDashboardPage from './pages/AdminDashboardPage.jsx'
+import AdminStudentsPage from './pages/AdminStudentsPage.jsx'
 import DashboardPage from './pages/DashboardPage.jsx'
 import EnrollmentsPage from './pages/EnrollmentsPage.jsx'
 import EventDetailsPage from './pages/EventDetailsPage.jsx'
@@ -204,10 +206,13 @@ export default function App() {
         path="/admin"
         element={
           <ProtectedRoute requiredRole="admin">
-            <AdminDashboardPage />
+            <AdminLayout />
           </ProtectedRoute>
         }
-      />
+      >
+        <Route index element={<AdminDashboardPage />} />
+        <Route path="students" element={<AdminStudentsPage />} />
+      </Route>
       <Route
         path="*"
         element={<ProtectedRoute redirectToRoleHome />}

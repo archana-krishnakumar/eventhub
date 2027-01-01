@@ -101,3 +101,46 @@ export async function getDashboardStats() {
     upcomingEventsList: data.upcomingEventsList,
   }
 }
+
+export async function getAdminStudents({
+  search = '',
+  department = '',
+  year = '',
+  page = 1,
+  limit = 20,
+} = {}) {
+  const params = { page, limit }
+  if (search.trim()) params.search = search.trim()
+  if (department.trim()) params.department = department.trim()
+  if (year.trim()) params.year = year.trim()
+
+  const { data } = await api.get('/students', { params })
+  const students = requirePayload(data, 'students')
+  const paginationFields = ['page', 'limit', 'total', 'totalPages']
+
+  if (!Array.isArray(students)) {
+    throw new Error('The server returned an invalid student list.')
+  }
+
+  if (
+    !['count', 'total', 'page', 'limit', 'totalPages'].every((field) =>
+      Number.isFinite(data[field]),
+    ) ||
+    !data.pagination ||
+    !paginationFields.every((field) =>
+      Number.isFinite(data.pagination[field]),
+    )
+  ) {
+    throw new Error('The server returned invalid student pagination.')
+  }
+
+  return {
+    count: data.count,
+    total: data.total,
+    page: data.page,
+    limit: data.limit,
+    totalPages: data.totalPages,
+    pagination: data.pagination,
+    students,
+  }
+}
