@@ -6,6 +6,7 @@ import eventsRoutes from "./routes/events.routes.js";
 import enrollmentsRoutes from "./routes/enrollments.routes.js";
 import studentsRoutes from "./routes/students.routes.js";
 import statsRoutes from "./routes/stats.routes.js";
+import adminEventsRoutes from "./routes/admin.events.routes.js";
 
 const app = express();
 
@@ -14,6 +15,9 @@ app.use(express.json());
 
 // Events API
 app.use("/api/events", eventsRoutes);
+
+// Admin event management API
+app.use("/api/admin/events", adminEventsRoutes);
 
 // Students API
 app.use("/api/students", studentsRoutes);
