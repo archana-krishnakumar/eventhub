@@ -2253,6 +2253,23 @@
   gap: 18px;
 }
 
+.admin-students-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.admin-add-student-button {
+  min-height: 40px;
+  white-space: nowrap;
+}
+
+.admin-add-student-button span {
+  margin-right: 5px;
+  font-size: 16px;
+  line-height: 0;
+}
+
 .admin-students-heading .admin-dashboard-eyebrow {
   margin-bottom: 7px;
 }
@@ -2643,6 +2660,179 @@
   text-decoration: underline;
 }
 
+.admin-student-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-student-deactivate-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #a34049;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.admin-student-deactivate-button:hover:not(:disabled),
+.admin-student-deactivate-button:focus-visible {
+  color: #812d36;
+  text-decoration: underline;
+}
+
+.admin-student-deactivate-button:disabled {
+  color: #9a9eaa;
+  cursor: not-allowed;
+}
+
+.admin-student-feedback {
+  margin: 0;
+  padding: 11px 14px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.admin-student-feedback--success {
+  border-color: #d9eee3;
+  background: #f0faf4;
+  color: #35835a;
+}
+
+.admin-student-feedback--error {
+  border-color: #f1caca;
+  background: #fff4f4;
+  color: #a13d45;
+}
+
+.admin-invite-dialog {
+  width: min(620px, calc(100% - 28px));
+  max-width: none;
+  max-height: min(90vh, 760px);
+  padding: 0;
+  overflow: auto;
+  border: 1px solid #e7eaf2;
+  border-radius: 16px;
+  background: #fff;
+  color: #252b40;
+  box-shadow: 0 24px 80px rgba(27, 32, 57, 0.24);
+}
+
+.admin-invite-dialog::backdrop {
+  background: rgba(24, 28, 48, 0.52);
+  backdrop-filter: blur(3px);
+}
+
+.admin-invite-dialog-content {
+  display: grid;
+  gap: 22px;
+  padding: clamp(20px, 5vw, 32px);
+}
+
+.admin-invite-dialog-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.admin-invite-dialog-heading h2 {
+  margin: 0;
+  color: #252b40;
+  font-size: 24px;
+  font-weight: 780;
+  letter-spacing: -0.6px;
+}
+
+.admin-invite-dialog-heading p:last-child {
+  max-width: 48ch;
+  margin: 8px 0 0;
+  color: #7f879a;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.admin-invite-close-button {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  border: 1px solid #e5e8ef;
+  border-radius: 9px;
+  background: #fff;
+  color: #626a7e;
+  cursor: pointer;
+  font: inherit;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.admin-invite-close-button:hover:not(:disabled),
+.admin-invite-close-button:focus-visible {
+  border-color: #c8c1ff;
+  color: #5145bd;
+}
+
+.admin-invite-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.admin-invite-field {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  color: #626a7e;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.admin-invite-field input {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  padding: 0 11px;
+  border: 1px solid #e5e8ef;
+  border-radius: 8px;
+  outline: 0;
+  background: #fff;
+  color: #3a4055;
+  font: inherit;
+  font-size: 12px;
+}
+
+.admin-invite-field input:focus {
+  border-color: #a9a0f1;
+  box-shadow: 0 0 0 3px rgba(89, 72, 212, 0.08);
+}
+
+.admin-invite-field input[aria-invalid="true"] {
+  border-color: #d78b91;
+}
+
+.admin-invite-field input:disabled {
+  background: #f7f8fb;
+}
+
+.admin-invite-field-error {
+  color: #a13d45;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.admin-invite-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
 .admin-student-back-link {
   width: fit-content;
   display: inline-flex;
@@ -2977,6 +3167,18 @@
     align-items: flex-start;
   }
 
+  .admin-students-heading-actions {
+    align-items: flex-end;
+    flex-direction: column-reverse;
+    gap: 12px;
+  }
+
+  .admin-add-student-button {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 10px;
+  }
+
   .admin-students-heading p:last-child {
     max-width: 30ch;
     font-size: 10px;
@@ -3016,5 +3218,18 @@
   .admin-student-pagination > div {
     width: 100%;
     justify-content: space-between;
+  }
+
+  .admin-invite-fields {
+    grid-template-columns: 1fr;
+    gap: 13px;
+  }
+
+  .admin-invite-actions {
+    flex-direction: column-reverse;
+  }
+
+  .admin-invite-actions .button {
+    width: 100%;
   }
 }

@@ -1,6 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { getAdminStudents } from '../lib/api.js'
+import { useAuth } from '../auth/AuthProvider.jsx'
+import {
+  createAdminStudent,
+  deactivateAdminStudent,
+  getAdminStudents,
+} from '../lib/api.js'
 import { getApiErrorMessage } from '../lib/format.js'
 
 const PAGE_SIZE = 20
@@ -11,12 +16,67 @@ const enrollmentCountFields = [
   { label: 'Cancelled', key: 'cancelled' },
   { label: 'Attended', key: 'attended' },
 ]
+const initialInviteDraft = {
+  full_name: '',
+  email: '',
+  phone: '',
+  department: '',
+  academic_year: '',
+}
+const inviteFieldLimits = {
+  full_name: 150,
+  email: 255,
+  phone: 50,
+  department: 100,
+  academic_year: 50,
+}
+const inviteFields = [
+  { label: 'Full name', name: 'full_name', required: true, type: 'text' },
+  { label: 'Email', name: 'email', required: true, type: 'email' },
+  { label: 'Phone', name: 'phone', type: 'tel' },
+  { label: 'Department', name: 'department', type: 'text' },
+  { label: 'Academic year', name: 'academic_year', type: 'text' },
+]
 
 function displayProfileValue(value) {
   return typeof value === 'string' && value.trim() ? value : 'Not provided'
 }
 
-function StudentRow({ student }) {
+function validateInviteDraft(draft) {
+  const errors = {}
+  const fullName = draft.full_name.trim()
+  const email = draft.email.trim()
+
+  if (!fullName) {
+    errors.full_name = 'Full name is required.'
+  } else if (fullName.length > inviteFieldLimits.full_name) {
+    errors.full_name = `Full name must be ${inviteFieldLimits.full_name} characters or fewer.`
+  }
+
+  if (!email) {
+    errors.email = 'Email is required.'
+  } else if (email.length > inviteFieldLimits.email) {
+    errors.email = `Email must be ${inviteFieldLimits.email} characters or fewer.`
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    errors.email = 'Enter a valid email address.'
+  }
+
+  for (const field of ['phone', 'department', 'academic_year']) {
+    if (draft[field].trim().length > inviteFieldLimits[field]) {
+      const label = inviteFields.find((item) => item.name === field).label
+      errors[field] = `${label} must be ${inviteFieldLimits[field]} characters or fewer.`
+    }
+  }
+
+  return errors
+}
+
+function StudentRow({
+  student,
+  currentUserId,
+  deactivatingId,
+  onDeactivate,
+}) {
   const enrollmentCounts = student.enrollmentCounts ?? {}
   const status =
     student.is_active === true
@@ -74,19 +134,49 @@ function StudentRow({ student }) {
         </div>
       </td>
       <td>
-        <Link
-          aria-label={`View ${student.full_name || 'student'} details`}
-          className="admin-student-action-link"
-          to={`/admin/students/${encodeURIComponent(student.id)}`}
-        >
-          View details
-        </Link>
+        <div className="admin-student-row-actions">
+          <Link
+            aria-label={`View ${student.full_name || 'student'} details`}
+            className="admin-student-action-link"
+            to={`/admin/students/${encodeURIComponent(student.id)}`}
+          >
+            View details
+          </Link>
+          <button
+            aria-label={`Deactivate ${student.full_name || 'student'}`}
+            className="admin-student-deactivate-button"
+            disabled={
+              deactivatingId !== null
+              || student.is_active !== true
+              || student.role !== 'student'
+              || student.id === currentUserId
+            }
+            onClick={() => onDeactivate(student)}
+            title={
+              student.id === currentUserId
+                ? 'You cannot deactivate your own account.'
+                : student.role !== 'student'
+                  ? 'Only student accounts can be deactivated.'
+                  : student.is_active !== true
+                    ? 'This account is already inactive.'
+                    : undefined
+            }
+            type="button"
+          >
+            {deactivatingId === student.id
+              ? 'Deactivating...'
+              : student.is_active !== true
+                ? 'Inactive'
+                : 'Deactivate'}
+          </button>
+        </div>
       </td>
     </tr>
   )
 }
 
 export default function AdminStudentsPage() {
+  const { user } = useAuth()
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
   const [departmentInput, setDepartmentInput] = useState('')
@@ -98,6 +188,27 @@ export default function AdminStudentsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [reload, setReload] = useState(0)
+  const [showInviteDialog, setShowInviteDialog] = useState(false)
+  const [inviteDraft, setInviteDraft] = useState(initialInviteDraft)
+  const [inviteFieldErrors, setInviteFieldErrors] = useState({})
+  const [inviteError, setInviteError] = useState('')
+  const [inviting, setInviting] = useState(false)
+  const [inviteSuccess, setInviteSuccess] = useState('')
+  const [deactivatingId, setDeactivatingId] = useState(null)
+  const [deactivationError, setDeactivationError] = useState('')
+  const [deactivationSuccess, setDeactivationSuccess] = useState('')
+  const inviteDialogRef = useRef(null)
+  const inviteInFlightRef = useRef(false)
+  const deactivationInFlightRef = useRef(false)
+
+  useEffect(() => {
+    const dialog = inviteDialogRef.current
+    if (showInviteDialog && dialog && !dialog.open) {
+      dialog.showModal()
+    } else if (!showInviteDialog && dialog?.open) {
+      dialog.close()
+    }
+  }, [showInviteDialog])
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -155,6 +266,94 @@ export default function AdminStudentsPage() {
     setPage(1)
   }
 
+  function openInviteDialog() {
+    setInviteDraft(initialInviteDraft)
+    setInviteFieldErrors({})
+    setInviteError('')
+    setInviteSuccess('')
+    setShowInviteDialog(true)
+  }
+
+  function closeInviteDialog() {
+    if (inviting) return
+    setShowInviteDialog(false)
+    setInviteDraft(initialInviteDraft)
+    setInviteFieldErrors({})
+    setInviteError('')
+  }
+
+  function updateInviteField(event) {
+    const { name, value } = event.target
+    setInviteDraft((current) => ({ ...current, [name]: value }))
+    setInviteFieldErrors((current) => ({ ...current, [name]: '' }))
+    setInviteError('')
+  }
+
+  async function handleInviteStudent(event) {
+    event.preventDefault()
+    if (inviteInFlightRef.current) return
+
+    const validationErrors = validateInviteDraft(inviteDraft)
+    setInviteFieldErrors(validationErrors)
+    setInviteError('')
+    setInviteSuccess('')
+    if (Object.keys(validationErrors).length > 0) return
+
+    inviteInFlightRef.current = true
+    setInviting(true)
+    try {
+      await createAdminStudent({
+        full_name: inviteDraft.full_name.trim(),
+        email: inviteDraft.email.trim(),
+        phone: inviteDraft.phone.trim() || null,
+        department: inviteDraft.department.trim() || null,
+        academic_year: inviteDraft.academic_year.trim() || null,
+      })
+      setInviteSuccess(`Invitation sent to ${inviteDraft.email.trim()}.`)
+      setShowInviteDialog(false)
+      setInviteDraft(initialInviteDraft)
+      setInviteFieldErrors({})
+      setReload((value) => value + 1)
+    } catch (requestError) {
+      setInviteError(getApiErrorMessage(requestError))
+    } finally {
+      inviteInFlightRef.current = false
+      setInviting(false)
+    }
+  }
+
+  async function handleDeactivateStudent(student) {
+    if (
+      deactivationInFlightRef.current
+      || student.id === user?.id
+      || student.role !== 'student'
+      || student.is_active !== true
+    ) {
+      return
+    }
+
+    const studentName = student.full_name || 'this student'
+    const confirmed = window.confirm(
+      `Deactivate ${studentName}? This disables their account but preserves their enrollment history. This does not permanently delete the account.`,
+    )
+    if (!confirmed) return
+
+    setDeactivationError('')
+    setDeactivationSuccess('')
+    deactivationInFlightRef.current = true
+    setDeactivatingId(student.id)
+    try {
+      await deactivateAdminStudent(student.id)
+      setDeactivationSuccess(`${studentName} was deactivated. Their enrollment history is preserved.`)
+      setReload((value) => value + 1)
+    } catch (requestError) {
+      setDeactivationError(getApiErrorMessage(requestError))
+    } finally {
+      deactivationInFlightRef.current = false
+      setDeactivatingId(null)
+    }
+  }
+
   const hasFilters = Boolean(
     searchInput.trim() || departmentInput.trim() || yearInput.trim(),
   )
@@ -169,13 +368,38 @@ export default function AdminStudentsPage() {
             <h2>Students</h2>
             <p>Search student profiles and review their enrollment activity.</p>
           </div>
-          {result && !loading && !error && (
-            <div className="admin-students-total">
-              <strong>{result.total.toLocaleString()}</strong>
-              <span>profiles found</span>
-            </div>
-          )}
+          <div className="admin-students-heading-actions">
+            {result && !loading && !error && (
+              <div className="admin-students-total">
+                <strong>{result.total.toLocaleString()}</strong>
+                <span>profiles found</span>
+              </div>
+            )}
+            <button
+              className="button button--primary admin-add-student-button"
+              onClick={openInviteDialog}
+              type="button"
+            >
+              <span aria-hidden="true">+</span> Add Student
+            </button>
+          </div>
         </header>
+
+        {inviteSuccess && (
+          <p className="admin-student-feedback admin-student-feedback--success" role="status">
+            {inviteSuccess}
+          </p>
+        )}
+        {deactivationSuccess && (
+          <p className="admin-student-feedback admin-student-feedback--success" role="status">
+            {deactivationSuccess}
+          </p>
+        )}
+        {deactivationError && (
+          <p className="admin-student-feedback admin-student-feedback--error" role="alert">
+            {deactivationError}
+          </p>
+        )}
 
         <form className="admin-student-filters" onSubmit={applyFilters}>
           <label className="admin-student-search">
@@ -276,7 +500,13 @@ export default function AdminStudentsPage() {
                   </thead>
                   <tbody>
                     {students.map((student) => (
-                      <StudentRow key={student.id} student={student} />
+                      <StudentRow
+                        currentUserId={user?.id}
+                        deactivatingId={deactivatingId}
+                        key={student.id}
+                        onDeactivate={handleDeactivateStudent}
+                        student={student}
+                      />
                     ))}
                   </tbody>
                 </table>
@@ -312,6 +542,98 @@ export default function AdminStudentsPage() {
           )}
         </section>
       </div>
+
+      <dialog
+        aria-labelledby="admin-invite-title"
+        className="admin-invite-dialog"
+        onCancel={(event) => {
+          event.preventDefault()
+          closeInviteDialog()
+        }}
+        onClose={() => setShowInviteDialog(false)}
+        ref={inviteDialogRef}
+      >
+        <div className="admin-invite-dialog-content">
+          <header className="admin-invite-dialog-heading">
+            <div>
+              <p className="admin-dashboard-eyebrow">PEOPLE & ACCESS</p>
+              <h2 id="admin-invite-title">Add Student</h2>
+              <p>An invitation email will be sent so the student can set up account access.</p>
+            </div>
+            <button
+              aria-label="Close invitation form"
+              className="admin-invite-close-button"
+              disabled={inviting}
+              onClick={closeInviteDialog}
+              type="button"
+            >
+              ×
+            </button>
+          </header>
+
+          <form className="admin-invite-form" noValidate onSubmit={handleInviteStudent}>
+            <div className="admin-invite-fields">
+              {inviteFields.map(({ label, name, required, type }) => (
+                <label className="admin-invite-field" htmlFor={`invite-${name}`} key={name}>
+                  <span>{label}{required ? ' *' : ' (optional)'}</span>
+                  <input
+                    aria-describedby={inviteFieldErrors[name]
+                      ? `invite-${name}-error`
+                      : undefined}
+                    aria-invalid={Boolean(inviteFieldErrors[name])}
+                    autoComplete={
+                      name === 'full_name'
+                        ? 'name'
+                        : name === 'email'
+                          ? 'email'
+                          : name === 'phone'
+                            ? 'tel'
+                            : undefined
+                    }
+                    autoFocus={name === 'full_name'}
+                    disabled={inviting}
+                    id={`invite-${name}`}
+                    maxLength={inviteFieldLimits[name]}
+                    name={name}
+                    onChange={updateInviteField}
+                    required={required}
+                    type={type}
+                    value={inviteDraft[name]}
+                  />
+                  {inviteFieldErrors[name] && (
+                    <small
+                      className="admin-invite-field-error"
+                      id={`invite-${name}-error`}
+                    >
+                      {inviteFieldErrors[name]}
+                    </small>
+                  )}
+                </label>
+              ))}
+            </div>
+
+            {inviteError && (
+              <p className="admin-student-feedback admin-student-feedback--error" role="alert">
+                {inviteError}
+              </p>
+            )}
+
+            <div className="admin-invite-actions">
+              <button
+                className="button button--outline"
+                disabled={inviting}
+                onClick={closeInviteDialog}
+                type="button"
+              >
+                Cancel
+              </button>
+              <button className="button button--primary" disabled={inviting} type="submit">
+                {inviting ? 'Sending invitation...' : 'Send invitation'}
+              </button>
+            </div>
+          </form>
+        </div>
+      </dialog>
     </main>
   )
 }

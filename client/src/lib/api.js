@@ -157,3 +157,13 @@ export async function updateAdminStudent(id, updates) {
   )
   return requirePayload(data, 'student')
 }
+
+export async function createAdminStudent(student) {
+  const { data } = await api.post('/students', student)
+  return requirePayload(data, 'student')
+}
+
+export async function deactivateAdminStudent(id) {
+  const { data } = await api.delete(`/students/${encodeURIComponent(id)}`)
+  return requirePayload(data, 'student')
+}
