@@ -11,6 +11,8 @@ import AdminLayout from './components/AdminLayout.jsx'
 import StudentLayout from './components/StudentLayout.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 import AdminDashboardPage from './pages/AdminDashboardPage.jsx'
+import AdminEventDetailsPage from './pages/AdminEventDetailsPage.jsx'
+import AdminEventsPage from './pages/AdminEventsPage.jsx'
 import AdminStudentDetailsPage from './pages/AdminStudentDetailsPage.jsx'
 import AdminStudentsPage from './pages/AdminStudentsPage.jsx'
 import DashboardPage from './pages/DashboardPage.jsx'
@@ -212,6 +214,8 @@ export default function App() {
         }
       >
         <Route index element={<AdminDashboardPage />} />
+        <Route path="events" element={<AdminEventsPage />} />
+        <Route path="events/:id" element={<AdminEventDetailsPage />} />
         <Route path="students" element={<AdminStudentsPage />} />
         <Route path="students/:id" element={<AdminStudentDetailsPage />} />
       </Route>

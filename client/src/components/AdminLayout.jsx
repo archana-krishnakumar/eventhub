@@ -5,9 +5,11 @@ import { useAuth } from '../auth/AuthProvider.jsx'
 const navigation = [
   { label: 'Dashboard', to: '/admin', mark: 'D', end: true },
   { label: 'Students', to: '/admin/students', mark: 'S' },
+  { label: 'Events', to: '/admin/events', mark: 'E' },
 ]
 
 function pageTitle(pathname) {
+  if (pathname.startsWith('/admin/events')) return 'Event management'
   return pathname.startsWith('/admin/students') ? 'Student management' : 'Dashboard'
 }
 

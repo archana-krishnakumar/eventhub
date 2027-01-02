@@ -102,6 +102,99 @@ export async function getDashboardStats() {
   }
 }
 
+export async function getAdminEvents({
+  status = '',
+  category = '',
+  search = '',
+  page = 1,
+  limit = 10,
+} = {}) {
+  const params = { page, limit }
+  if (status) params.status = status
+  if (category.trim()) params.category = category.trim()
+  if (search.trim()) params.search = search.trim()
+
+  const { data } = await api.get('/admin/events', { params })
+  const events = requirePayload(data, 'events')
+  const paginationFields = ['page', 'limit', 'total', 'totalPages']
+
+  if (!Array.isArray(events)) {
+    throw new Error('The server returned an invalid event list.')
+  }
+
+  if (
+    !['count', 'total', 'page', 'limit', 'totalPages'].every((field) =>
+      Number.isFinite(data[field]),
+    ) ||
+    !data.pagination ||
+    !paginationFields.every((field) =>
+      Number.isFinite(data.pagination[field]),
+    )
+  ) {
+    throw new Error('The server returned invalid event pagination.')
+  }
+
+  return {
+    count: data.count,
+    total: data.total,
+    page: data.page,
+    limit: data.limit,
+    totalPages: data.totalPages,
+    pagination: data.pagination,
+    events,
+  }
+}
+
+export async function createAdminEvent(event) {
+  const { data } = await api.post('/admin/events', event)
+  return requirePayload(data, 'event')
+}
+
+export async function getAdminEventById(id) {
+  const { data } = await api.get(`/admin/events/${encodeURIComponent(id)}`)
+  return requirePayload(data, 'event')
+}
+
+export async function updateAdminEvent(id, updates) {
+  const { data } = await api.put(
+    `/admin/events/${encodeURIComponent(id)}`,
+    updates,
+  )
+  return requirePayload(data, 'event')
+}
+
+export async function publishAdminEvent(id) {
+  const { data } = await api.patch(
+    `/admin/events/${encodeURIComponent(id)}/publish`,
+  )
+  return requirePayload(data, 'event')
+}
+
+export async function cancelAdminEvent(id) {
+  const { data } = await api.patch(
+    `/admin/events/${encodeURIComponent(id)}/cancel`,
+  )
+  return requirePayload(data, 'event')
+}
+
+export async function deleteAdminEvent(id) {
+  const { data } = await api.delete(`/admin/events/${encodeURIComponent(id)}`)
+  const actions = ['deleted', 'cancelled', 'preserved']
+
+  if (
+    !data ||
+    data.success !== true ||
+    !actions.includes(data.action) ||
+    typeof data.message !== 'string'
+  ) {
+    throw new Error(
+      data?.message || 'The server returned an unexpected event deletion response.',
+    )
+  }
+
+  return data
+}
+
 export async function getAdminStudents({
   search = '',
   department = '',
