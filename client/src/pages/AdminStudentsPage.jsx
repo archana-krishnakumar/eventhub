@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { getAdminStudents } from '../lib/api.js'
 import { getApiErrorMessage } from '../lib/format.js'
 
@@ -71,6 +72,15 @@ function StudentRow({ student }) {
             </span>
           ))}
         </div>
+      </td>
+      <td>
+        <Link
+          aria-label={`View ${student.full_name || 'student'} details`}
+          className="admin-student-action-link"
+          to={`/admin/students/${encodeURIComponent(student.id)}`}
+        >
+          View details
+        </Link>
       </td>
     </tr>
   )
@@ -261,6 +271,7 @@ export default function AdminStudentsPage() {
                       <th scope="col">Academic year</th>
                       <th scope="col">Status</th>
                       <th scope="col">Enrollment counts</th>
+                      <th scope="col">Actions</th>
                     </tr>
                   </thead>
                   <tbody>

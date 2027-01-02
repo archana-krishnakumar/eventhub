@@ -144,3 +144,16 @@ export async function getAdminStudents({
     students,
   }
 }
+
+export async function getAdminStudentById(id) {
+  const { data } = await api.get(`/students/${encodeURIComponent(id)}`)
+  return requirePayload(data, 'student')
+}
+
+export async function updateAdminStudent(id, updates) {
+  const { data } = await api.put(
+    `/students/${encodeURIComponent(id)}`,
+    updates,
+  )
+  return requirePayload(data, 'student')
+}
